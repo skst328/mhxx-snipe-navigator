@@ -118,8 +118,9 @@ export function SnipePanel({
 
   /** 調合タイマーを始めた瞬間 (調合を始めた瞬間。performance.now() の時刻)。測っている間だけ持つ */
   const [timerStart, setTimerStart] = useState<number | null>(null)
-  /** カウントダウンの 0 の瞬間と、始めたときの狙いのフレーム。止まっている間は null */
-  const [running, setRunning] = useState<{ zero: number; frame: number } | null>(null)
+  /** カウントダウンの 0 の瞬間 (画面)、音の 0 の瞬間 (音ずれ補正のぶんずれる)、始めたときの狙いのフレーム。
+   * 止まっている間は null */
+  const [running, setRunning] = useState<{ zero: number; sound: number; frame: number } | null>(null)
   // 同じ護石の別のタイミングに切り替えたら、前のタイミングのカウントダウンは止まっているものとする (調合タイマーは残す)
   const zero = running !== null && running.frame === target.frame ? running.zero : null
   const stopBeeps = useRef<() => void>(() => {})
@@ -176,24 +177,28 @@ export function SnipePanel({
   const start = () => {
     if (!waitValid) return
     // 待機時間 (調合タイマーからセットしたなら、表示で切り捨てた端数も引く) で数える。
-    // 待機時間補正はゲーム側のずれ、音ずれ補正は合図の遅れを打ち消す。どちらも 0 の瞬間をずらす
+    // 待機時間補正はゲーム側のずれを打ち消すので、0 の瞬間 (画面も音も) をずらす。
+    // 音ずれ補正は端末の音の遅れを打ち消すので、音だけをずらす (画面はこちらで測った時刻どおりに描くので、ずらさない)
     const frames = waitSec * FPS + waitFrame - fraction
-    const zeroAt = performance.now() + (frames + settings.waitCorrection + settings.soundCorrection) * FRAME_MS
+    const zeroAt = performance.now() + (frames + settings.waitCorrection) * FRAME_MS
+    const soundAt = zeroAt + settings.soundCorrection * FRAME_MS
     stopBeeps.current()
-    stopBeeps.current = scheduleBeeps(zeroAt, settings.beepFrom)
-    setRunning({ zero: zeroAt, frame: target.frame })
+    stopBeeps.current = scheduleBeeps(soundAt, settings.beepFrom)
+    setRunning({ zero: zeroAt, sound: soundAt, frame: target.frame })
     update({ lastStart: { wait: waitSec * FPS + waitFrame, ...(scan !== null && { craftStart: scan }), mash } })
   }
 
   // 画面を離れたとき、別のタイミングに切り替えたときは、予約した音を止める
   useEffect(() => () => stopBeeps.current(), [target.frame])
 
-  // 0 になったら自動で終える (0 の表示を少し残してから、待機時間の表示とスタートに戻す。音はもう鳴り終わっている)
+  // 画面と音の両方が 0 になったら自動で終える (0 の表示を少し残してから、待機時間の表示とスタートに戻す。
+  // 音ずれ補正で音のほうが遅いときも、音が鳴り終わってから)
+  const endAt = zero !== null && running !== null ? Math.max(zero, running.sound) : null
   useEffect(() => {
-    if (zero === null) return
-    const timer = setTimeout(() => setRunning(null), Math.max(0, zero - performance.now()) + FINISHED_HOLD_MS)
+    if (endAt === null) return
+    const timer = setTimeout(() => setRunning(null), Math.max(0, endAt - performance.now()) + FINISHED_HOLD_MS)
     return () => clearTimeout(timer)
-  }, [zero])
+  }, [endAt])
 
   return (
     <div className="space-y-6">
@@ -318,28 +323,31 @@ export function SnipePanel({
           <CardContent className="space-y-5">
             {/* 待機時間と目押しの設定は、欄の間を詰めてひとまとまりにする */}
             <div className="space-y-3">
+              {/* 狭い幅 (320px など) で 1 行に収まらないときは、見出しの後ろをまとめて次の行に回す (補正の行と同じ) */}
               <div className="flex flex-wrap items-center gap-2">
                 <Label htmlFor="wait-sec" className={FIELD_LABEL}>
                   待機時間
                 </Label>
-                <Input
-                  id="wait-sec"
-                  inputMode="numeric"
-                  className="w-16 font-mono"
-                  value={waitSecText}
-                  onChange={(e) => update({ waitSecText: e.target.value, fraction: 0 })}
-                  disabled={zero !== null}
-                />
-                <span className="text-sm text-muted-foreground">秒</span>
-                <Input
-                  inputMode="numeric"
-                  className="w-16 font-mono"
-                  value={waitFrameText}
-                  onChange={(e) => update({ waitFrameText: e.target.value, fraction: 0 })}
-                  disabled={zero !== null}
-                  aria-label="待機時間のフレーム"
-                />
-                <span className="text-sm text-muted-foreground">F</span>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="wait-sec"
+                    inputMode="numeric"
+                    className="w-16 font-mono"
+                    value={waitSecText}
+                    onChange={(e) => update({ waitSecText: e.target.value, fraction: 0 })}
+                    disabled={zero !== null}
+                  />
+                  <span className="text-sm text-muted-foreground">秒</span>
+                  <Input
+                    inputMode="numeric"
+                    className="w-16 font-mono"
+                    value={waitFrameText}
+                    onChange={(e) => update({ waitFrameText: e.target.value, fraction: 0 })}
+                    disabled={zero !== null}
+                    aria-label="待機時間のフレーム"
+                  />
+                  <span className="text-sm text-muted-foreground">F</span>
+                </div>
               </div>
               <TimingSettingsFields
                 id="snipe"

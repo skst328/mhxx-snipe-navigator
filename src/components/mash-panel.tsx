@@ -32,7 +32,7 @@ export function MashPanel({
   onSettings: (s: Partial<MashSettings>) => void
   count: number
   onCount: (count: number) => void
-  /** 開始フレーム (連打を始める起点。何も入れていなければ 0) */
+  /** 開始フレーム (推定した現在フレームなど。何も入れていなければ 0) */
   startFrame: number
   onStartFrame: (startFrame: number) => void
   /** 鳴らし終えた (押し終えた) 回数。一時停止したところから続ける */
@@ -135,6 +135,7 @@ export function MashPanel({
           <IntegerField
             id="mash-advance"
             label="1回の進行量 (F)"
+            help="連打 1 回で進むフレーム数。"
             value={advance}
             min={1}
             onChange={(advance) => change({ advance })}
@@ -143,15 +144,17 @@ export function MashPanel({
           <IntegerField
             id="mash-offset"
             label="オフセット (F)"
+            help="開始フレームから調合を始めるまでに、連打のほかに消費するフレーム数。"
             value={offset}
             min={0}
             onChange={(offset) => change({ offset })}
             disabled={!!run}
           />
-          {/* 推定した現在フレームなど、連打を始める起点。オフセットとは別に入れて、足し算をしなくて済むようにする */}
+          {/* 推定した現在フレームなど。オフセットとは別に入れて、足し算をしなくて済むようにする */}
           <IntegerField
             id="mash-start"
             label="開始フレーム (F)"
+            help="オフセットと連打の分を足す起点のフレーム。起動し直して狙うときは 0 でいい。"
             value={startFrame}
             min={0}
             empty={0}

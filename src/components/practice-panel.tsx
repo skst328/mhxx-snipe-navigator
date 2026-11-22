@@ -56,19 +56,21 @@ export function PracticePanel({
 
   useEffect(() => () => stopBeeps.current(), [])
 
-  // 0 を過ぎても押さなかったら、少しして記録せずに終える (押し忘れ。やめるボタンの代わり)
+  // 0 を過ぎても押さなかったら、少しして記録せずに終える (押し忘れ。やめるボタンの代わり)。
+  // 音ずれ補正で音のほうが遅いときは、音の 0 を過ぎてから数える
+  const soundDelay = Math.max(0, settings.soundCorrection * FRAME_MS)
   useEffect(() => {
     if (target === null) return
-    const timer = setTimeout(stop, Math.max(0, target - performance.now()) + MISS_AFTER_MS)
+    const timer = setTimeout(stop, Math.max(0, target + soundDelay - performance.now()) + MISS_AFTER_MS)
     return () => clearTimeout(timer)
-  }, [target, stop])
+  }, [target, soundDelay, stop])
 
   const start = () => {
     if (!valid) return
-    // 音ずれ補正は、0 になる瞬間をずらす量 (+ で遅く、- で早く)
-    const next = performance.now() + (waitFrames + settings.soundCorrection) * FRAME_MS
+    // 音ずれ補正は、音だけをずらす量 (+ で遅く、- で早く)。画面の 0 と、押したずれを測る基準はずらさない
+    const next = performance.now() + waitFrames * FRAME_MS
     stopBeeps.current()
-    stopBeeps.current = scheduleBeeps(next, settings.beepFrom)
+    stopBeeps.current = scheduleBeeps(next + settings.soundCorrection * FRAME_MS, settings.beepFrom)
     setTarget(next)
   }
 
@@ -107,24 +109,27 @@ export function PracticePanel({
         <CardContent className="space-y-5">
           {/* 待機時間と目押しの設定は、欄の間を詰めてひとまとまりにする */}
           <div className="space-y-3">
+            {/* 狭い幅 (320px など) で 1 行に収まらないときは、見出しの後ろをまとめて次の行に回す (補正の行と同じ) */}
             <div className="flex flex-wrap items-center gap-2">
               <Label className={FIELD_LABEL}>待機時間</Label>
-              <Input
-                inputMode="numeric"
-                className="w-16 font-mono"
-                value={secondsText}
-                onChange={(e) => setSecondsText(e.target.value)}
-                disabled={target !== null}
-              />
-              <span className="text-sm text-muted-foreground">秒</span>
-              <Input
-                inputMode="numeric"
-                className="w-16 font-mono"
-                value={framesText}
-                onChange={(e) => setFramesText(e.target.value)}
-                disabled={target !== null}
-              />
-              <span className="text-sm text-muted-foreground">F</span>
+              <div className="flex items-center gap-2">
+                <Input
+                  inputMode="numeric"
+                  className="w-16 font-mono"
+                  value={secondsText}
+                  onChange={(e) => setSecondsText(e.target.value)}
+                  disabled={target !== null}
+                />
+                <span className="text-sm text-muted-foreground">秒</span>
+                <Input
+                  inputMode="numeric"
+                  className="w-16 font-mono"
+                  value={framesText}
+                  onChange={(e) => setFramesText(e.target.value)}
+                  disabled={target !== null}
+                />
+                <span className="text-sm text-muted-foreground">F</span>
+              </div>
             </div>
             <TimingSettingsFields
               id="practice"

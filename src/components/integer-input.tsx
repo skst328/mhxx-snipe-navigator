@@ -1,5 +1,6 @@
-import { useState, type ComponentProps } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 
+import { Help } from '@/components/help'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { parseInteger } from '@/lib/timing'
@@ -50,17 +51,21 @@ export function IntegerInput({
   )
 }
 
-/** 見出しを上に置いた整数の欄 */
+/** 見出しを上に置いた整数の欄。help があれば、見出しの横の「?」で説明を出す */
 export function IntegerField({
   id,
   label,
+  help,
   ...props
-}: { id: string; label: string } & Omit<ComponentProps<typeof IntegerInput>, 'id'>) {
+}: { id: string; label: string; help?: ReactNode } & Omit<ComponentProps<typeof IntegerInput>, 'id'>) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-sm font-normal text-muted-foreground">
-        {label}
-      </Label>
+      <div className="flex items-center gap-1">
+        <Label htmlFor={id} className="text-sm font-normal text-muted-foreground">
+          {label}
+        </Label>
+        {help && <Help label={label}>{help}</Help>}
+      </div>
       <IntegerInput id={id} className="font-mono" {...props} />
     </div>
   )

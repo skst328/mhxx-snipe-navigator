@@ -52,9 +52,9 @@ export const melded = (t: Trial): t is MeldedTrial => t.actual !== undefined
 /** 目押しの設定 (スナイプと練習で共通。待機時間補正はスナイプだけ) */
 export interface TimingSettings {
   pattern: Pattern
-  /** 待機時間に足す量 (F、+ で遅く)。ゲーム側のずれを打ち消す */
+  /** 待機時間に足す量 (F、+ で遅く)。ゲーム側のずれを打ち消す。カウントダウンが 0 になる瞬間 (画面も音も) がずれる */
   waitCorrection: number
-  /** 0 になる瞬間の合図 (音と画面) をずらす量 (F、+ で遅く)。端末の音や画面の遅れを打ち消す */
+  /** 合図の音だけをずらす量 (F、+ で遅く)。端末の音の遅れを打ち消す。画面のカウントダウンはずらさない */
   soundCorrection: number
   /** 音を鳴らし始める残り秒数 */
   beepFrom: number
@@ -63,9 +63,10 @@ export interface TimingSettings {
 /** 連打の設定 */
 export interface MashSettings {
   bpm: number
-  /** 1 回で乱数が進む量 (F) */
+  /** 連打 1 回で進むフレーム数 (時間が経って進む分は含めない。mashLanding が BPM から別に足す) */
   advance: number
-  /** 開始フレームから連打を始めるまでに進むフレーム (起動し直して開始フレームが 0 なら、起動からコンティニューまで) */
+  /** 開始フレームから調合を始めるまでに、連打のほかに消費するフレームをすべてまとめたもの
+   * (起動し直して開始フレームが 0 なら、起動からコンティニューまでの分も入る) */
   offset: number
 }
 
