@@ -22,6 +22,8 @@ export function MashPanel({
   onSettings,
   count,
   onCount,
+  startFrame,
+  onStartFrame,
   done,
   onDone,
 }: {
@@ -30,6 +32,9 @@ export function MashPanel({
   onSettings: (s: Partial<MashSettings>) => void
   count: number
   onCount: (count: number) => void
+  /** 開始フレーム (連打を始める起点。何も入れていなければ 0) */
+  startFrame: number
+  onStartFrame: (startFrame: number) => void
   /** 鳴らし終えた (押し終えた) 回数。一時停止したところから続ける */
   done: number
   onDone: (done: number) => void
@@ -41,7 +46,7 @@ export function MashPanel({
 
   const { bpm, advance, offset } = settings
   const finished = done >= count
-  const landing = mashLanding(settings, count)
+  const landing = mashLanding(settings, count, startFrame)
   const margin = target.frame - landing
 
   // 鳴らしている間は、何回目まで鳴ったかを時刻から数え直す (呼ぶ側が保存するので、変わったときだけ知らせる)
@@ -104,7 +109,8 @@ export function MashPanel({
         <CardTitle>1. 連打</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
-        {/* 狭い幅では 2 つずつ、広い幅では 4 つを 1 行に */}
+        {/* 狭い幅では 2 つずつ、広い幅では 4 つを 1 行に。開始フレームはその下に、ほかの欄と同じ幅で置く
+            (前からある 4 つの並びを変えないように) */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <IntegerField
             id="mash-bpm"
@@ -140,6 +146,16 @@ export function MashPanel({
             value={offset}
             min={0}
             onChange={(offset) => change({ offset })}
+            disabled={!!run}
+          />
+          {/* 推定した現在フレームなど、連打を始める起点。オフセットとは別に入れて、足し算をしなくて済むようにする */}
+          <IntegerField
+            id="mash-start"
+            label="開始フレーム (F)"
+            value={startFrame}
+            min={0}
+            empty={0}
+            onChange={onStartFrame}
             disabled={!!run}
           />
         </div>

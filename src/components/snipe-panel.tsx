@@ -80,7 +80,7 @@ const freshProgress = (goseki: string): Progress => ({
  * 狙いのフレームで錬金するまで。
  * 1. 連打: 乱数を狙いの手前まで進める (ゲームを操作しながら使うので、ほかの手順と同じタブに置く)
  * 2. 調合タイマー: 調合を始めると同時に開始し、ホーム画面に戻ると同時に止める (ホーム画面ではゲーム内の時間が
- *    止まる)。調合スキャンのフレーム (調合開始時点) を入れると、
+ *    止まる)。調合開始時のフレーム (調合スキャンで分かる) を入れると、
  *    現在フレーム = 調合開始時点のフレーム + タイマーの計測フレーム、待機時間 = 狙い − 現在フレーム を出し、
  *    待機時間をカウントダウンにセットできる
  * 3. カウントダウン: ゲームに戻った瞬間にスタートを押し、待機時間から数える (調合タイマーを使わず、待機時間を自分で
@@ -138,12 +138,16 @@ export function SnipePanel({
   const waitValid = waitSec !== null && waitSec >= 0 && waitFrame !== null && waitFrame >= 0 && waitFrame < FPS
   /** 連打の回数 (連打のカードで決める。記録にも残す) */
   const [count, setCount] = useStored('mash-count', 100)
+  /** 開始フレーム (連打のカードで決める。記録にも残す)。挑戦のたびに変わるので「計測を初期化」で 0 に戻すが、
+   * 推定してから狙う護石を選び直すこともあるので、別の護石に変えても残す */
+  const [startFrame, setStartFrame] = useStored('mash-start', 0)
   const mash: MashRecord = {
     bpm: settings.bpm,
     advance: settings.advance,
     offset: settings.offset,
     count,
-    landing: mashLanding(settings, count),
+    start: startFrame,
+    landing: mashLanding(settings, count, startFrame),
   }
   const overshootKey = `${elapsed}-${scan}`
 
@@ -159,11 +163,12 @@ export function SnipePanel({
     update({ waitSecText: String(w.seconds), waitFrameText: String(w.frames), fraction: elapsed! - measured! })
   }
 
-  /** 1 回の挑戦の途中の値を全部消す (カウントダウンと連打のメトロノームも止める) */
+  /** 1 回の挑戦の途中の値を全部消し、開始フレームを 0 に戻す (カウントダウンと連打のメトロノームも止める) */
   const reset = () => {
     stop()
     setTimerStart(null)
     setStored(freshProgress(goseki))
+    setStartFrame(0)
     setRound((r) => r + 1)
   }
 
@@ -192,7 +197,7 @@ export function SnipePanel({
 
   return (
     <div className="space-y-6">
-      {/* 次の挑戦に移るときに、途中の値をまとめて消す (補正や連打の値、記録は残す)。挑戦のたびに押すので、幅いっぱいに置く */}
+      {/* 次の挑戦に移るときに、途中の値をまとめて消す (補正や連打の値、記録は残し、開始フレームは 0 に戻す)。挑戦のたびに押すので、幅いっぱいに置く */}
       <Button variant="secondary" className="h-12 w-full text-base" onClick={reset}>
         <RotateCcwIcon />
         計測を初期化
@@ -204,6 +209,8 @@ export function SnipePanel({
         onSettings={onSettings}
         count={count}
         onCount={setCount}
+        startFrame={startFrame}
+        onStartFrame={setStartFrame}
         done={progress.mashDone}
         onDone={(mashDone) => update({ mashDone })}
       />
@@ -242,7 +249,7 @@ export function SnipePanel({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="scan" className="text-sm font-normal text-muted-foreground">
-                調合スキャンのフレーム
+                調合開始時のフレーム (F)
               </Label>
               <Input
                 id="scan"

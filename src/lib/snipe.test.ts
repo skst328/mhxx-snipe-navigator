@@ -27,13 +27,17 @@ const goseki: Goseki = {
 describe('mashLanding', () => {
   test('1 回ごとに、連打で進む分と 1 拍のあいだに時間で進む分を足す', () => {
     // BPM 60 なら 1 拍 1 秒で 30F 進む
-    expect(mashLanding({ bpm: 60, advance: 702, offset: 0 }, 100)).toBe(100 * (702 + 30))
-    expect(mashLanding({ bpm: 120, advance: 702, offset: 500 }, 100)).toBe(500 + 100 * (702 + 15))
+    expect(mashLanding({ bpm: 60, advance: 702, offset: 0 }, 100, 0)).toBe(100 * (702 + 30))
+    expect(mashLanding({ bpm: 120, advance: 702, offset: 500 }, 100, 0)).toBe(500 + 100 * (702 + 15))
+  })
+
+  test('開始フレームとオフセットの両方を足す', () => {
+    expect(mashLanding({ bpm: 60, advance: 702, offset: 900 }, 100, 15065170)).toBe(15065170 + 900 + 100 * (702 + 30))
   })
 
   test('時間で進む分が割り切れないときは、全体を丸める', () => {
     // 3 × (702 + 1800 / 70) = 2183.14...
-    expect(mashLanding({ bpm: 70, advance: 702, offset: 0 }, 3)).toBe(2183)
+    expect(mashLanding({ bpm: 70, advance: 702, offset: 0 }, 3, 0)).toBe(2183)
   })
 })
 

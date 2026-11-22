@@ -65,20 +65,22 @@ export interface MashSettings {
   bpm: number
   /** 1 回で乱数が進む量 (F) */
   advance: number
-  /** ゲームを起動してからコンティニューするまでに進むフレーム (連打を始める前の分) */
+  /** 開始フレームから連打を始めるまでに進むフレーム (起動し直して開始フレームが 0 なら、起動からコンティニューまで) */
   offset: number
 }
 
-/** 連打の記録: そのときの連打の値と回数、推定着地 */
+/** 連打の記録: そのときの連打の値と回数、開始フレーム、推定着地 */
 export interface MashRecord extends MashSettings {
   count: number
+  /** 開始フレーム (この欄ができる前の記録には無い) */
+  start?: number
   landing: number
 }
 
-/** 連打し終えたときの乱数の位置 (推定着地): オフセット (起動からコンティニューまで) に、1 回ごとの連打で進む分と、
+/** 連打し終えたときの乱数の位置 (推定着地): 開始フレームとオフセットに、1 回ごとの連打で進む分と、
  * 1 拍のあいだに時間で進む分 (30F × 60 / BPM) を足したもの */
-export const mashLanding = (s: MashSettings, count: number) =>
-  s.offset + Math.round(count * (s.advance + (FPS * 60) / s.bpm))
+export const mashLanding = (s: MashSettings, count: number, start: number) =>
+  start + s.offset + Math.round(count * (s.advance + (FPS * 60) / s.bpm))
 
 /** 補正や連打などの値 (どのタブで変えても同じ値が変わる) */
 export type Settings = TimingSettings & MashSettings

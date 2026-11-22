@@ -264,6 +264,7 @@ function TrialCard({ trial: t, no, onDelete }: { trial: Trial; no: number; onDel
           <p className="text-xs text-muted-foreground">
             連打 {t.mash.bpm}BPM × {t.mash.count}回 進行{t.mash.advance}
             {t.mash.offset !== 0 && ` オフセット${t.mash.offset}`}
+            {!!t.mash.start && ` 開始${showFrame(t.mash.start)}`}
           </p>
         )}
         {/* 調合を始めたフレームと待機時間は、錬金まで行った回だけ (超過の回は 1 行目の位置で足りる) */}

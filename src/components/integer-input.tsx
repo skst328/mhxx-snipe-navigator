@@ -6,35 +6,41 @@ import { parseInteger } from '@/lib/timing'
 
 /**
  * 整数の入力欄。打ちかけで読めない値 (範囲の外も) のあいだは、前の値のままにする。
- * ほかのタブの同じ欄で値が変わったら、表示をその値に合わせる
+ * ほかのタブの同じ欄で値が変わったら、表示をその値に合わせる。
+ * empty を渡すと、欄を作ったときと外で値が変わったときに、値が empty なら欄を空にして薄く empty を見せる
+ * (消さずにそのまま打ち始められるように)。自分で打った値は、empty と同じでもそのまま出す。空にした欄は empty とみなす
  */
 export function IntegerInput({
   value,
   onChange,
   min,
   max,
+  empty,
   ...props
-}: Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'min' | 'max'> & {
+}: Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'min' | 'max' | 'placeholder'> & {
   value: number
   onChange: (v: number) => void
   min?: number
   max?: number
+  empty?: number
 }) {
-  const [text, setText] = useState(String(value))
+  const textOf = (v: number) => (v === empty ? '' : String(v))
+  const [text, setText] = useState(textOf(value))
   /** 欄に出している値 (これと違う値が来たら、外で変わったので表示を合わせる) */
   const [shown, setShown] = useState(value)
   if (value !== shown) {
     setShown(value)
-    setText(String(value))
+    setText(textOf(value))
   }
   return (
     <Input
       inputMode="numeric"
       {...props}
+      placeholder={empty === undefined ? undefined : String(empty)}
       value={text}
       onChange={(e) => {
         setText(e.target.value)
-        const v = parseInteger(e.target.value)
+        const v = empty !== undefined && e.target.value.trim() === '' ? empty : parseInteger(e.target.value)
         if (v !== null && (min === undefined || v >= min) && (max === undefined || v <= max)) {
           setShown(v)
           onChange(v)
