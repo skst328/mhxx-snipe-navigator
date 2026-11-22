@@ -51,8 +51,8 @@ dependencies = [
 
 [[package]]
 name = "mhxx-rand"
-version = "0.2.0"
-source = "git+https://github.com/skst328/mhxx-rand?tag=v0.2.0#5ca33df191500cff69e5ee26fef5fe2f65770865"
+version = "0.4.0"
+source = "git+https://github.com/skst328/mhxx-rand?tag=v0.4.0#bc9e45dafc53e42c7dfda73809e07ef47af0b876"
 
 [[package]]
 name = "navi-core"

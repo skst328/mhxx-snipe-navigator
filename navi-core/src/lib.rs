@@ -94,7 +94,7 @@ pub fn search(
         .into_iter()
         .map(Into::into)
         .collect();
-    let compare: Compare = serde_wasm_bindgen::from_value(compare)?;
+    let compare: rand::Compare = serde_wasm_bindgen::from_value::<Compare>(compare)?.into();
     let detail = charms.len() == 1;
     let mut queries = Vec::new();
     // 出なかった組の、種類ごとの理由 (charms が 1 つのときだけ使う)
@@ -103,7 +103,7 @@ pub fn search(
     for charm in charms {
         let charm = rand::Charm::try_from(charm).map_err(|e| JsError::new(&e))?;
         for &kind in &kinds {
-            match rand::Query::new(melding, rand::Rank::MAX, Some(kind), &charm) {
+            match rand::Query::new(melding, rand::Rank::MAX, Some(kind), &charm, compare) {
                 Ok(q) => queries.push(q),
                 Err(rand::QueryError::Impossible(r)) => reasons.extend(r),
             }
@@ -123,7 +123,7 @@ pub fn search(
         };
         return Err(JsError::new(&message));
     }
-    let found: Vec<Found> = rand::search_many(&queries, compare.into(), frame(start)?..frame(end)?)
+    let found: Vec<Found> = rand::search_many(&queries, frame(start)?..frame(end)?)
         .iter()
         .take(limit as usize)
         .map(Found::from)
