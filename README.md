@@ -4,6 +4,8 @@ MHXX 護石スナイプの一連の流れを補助するブラウザ向けのツ
 
 **公開ページ**: <https://skst328.github.io/mhxx-snipe-navigator/>
 
+**更新履歴**: [CHANGELOG.md](CHANGELOG.md)
+
 ## 開発
 
 ```sh
