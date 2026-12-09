@@ -131,7 +131,20 @@ export function SnipePanel({
   const scan = parseFrame(scanText)
   // 調合開始時のフレームと調合タイマーから、現在フレームと待機時間が決まる (タイマーを使わなければ足すのは 0。
   // 計測中はまだ決まらない。currentFrame)
-  const present = currentFrame(scan, elapsed, timerStart !== null)
+  const computed = currentFrame(scan, elapsed, timerStart !== null)
+  /** 最後に出した現在フレーム (と端数)。狙いを変えて調合開始時のフレームの欄が空になっても、これで待機時間を出して
+   * カウントダウンにセットできる (ホーム画面ではフレームが止まるので、狙いを変えてもずれない)。
+   * 「計測を初期化」と、調合タイマーを始めたとき (新しく調合したので、もう今のフレームではない) に消す */
+  const [kept, setKept] = useStored<{ frame: number; fraction: number } | null>('snipe-current', null)
+  // 調合開始時のフレームから出せたら、それを覚え直す
+  const computedFrame = computed?.frame
+  const computedFraction = computed?.fraction
+  useEffect(() => {
+    if (computedFrame !== undefined && computedFraction !== undefined)
+      setKept({ frame: computedFrame, fraction: computedFraction })
+  }, [computedFrame, computedFraction, setKept])
+  /** 待機時間に使う現在フレーム: 調合開始時のフレームから出せればそれ、出せなければ覚えておいたもの */
+  const present = computed ?? kept
   const current = present?.frame ?? null
   const wait = current !== null ? target.frame - current : null
 
@@ -165,12 +178,14 @@ export function SnipePanel({
     update({ waitSecText: String(w.seconds), waitFrameText: String(w.frames), fraction: present.fraction })
   }
 
-  /** 1 回の挑戦の途中の値を全部消し、開始フレームを 0 に戻す (カウントダウンと連打のメトロノームも止める) */
+  /** 1 回の挑戦の途中の値を全部消し、開始フレームを 0 に戻し、覚えておいた現在フレームも消す
+   * (カウントダウンと連打のメトロノームも止める) */
   const reset = () => {
     stop()
     setTimerStart(null)
     setStored(freshProgress(goseki))
     setStartFrame(0)
+    setKept(null)
     setRound((r) => r + 1)
   }
 
@@ -239,7 +254,14 @@ export function SnipePanel({
                   リセット
                 </PressButton>
               ) : timerStart === null ? (
-                <PressButton className="h-12 flex-1 text-base" onPress={() => setTimerStart(performance.now())}>
+                <PressButton
+                  className="h-12 flex-1 text-base"
+                  onPress={() => {
+                    setTimerStart(performance.now())
+                    // 新しく調合を始めたので、覚えておいた現在フレームはもう使えない
+                    setKept(null)
+                  }}
+                >
                   <TimerIcon />
                   調合開始
                 </PressButton>
@@ -269,7 +291,8 @@ export function SnipePanel({
                 onChange={(e) => update({ scanText: e.target.value })}
               />
             </div>
-            {/* 調合開始時のフレームを入れたら、現在フレームと待機時間を出す (タイマーを止めていればその分も足す。計測中は出さない) */}
+            {/* 調合開始時のフレームを入れたら、現在フレームと待機時間を出す (タイマーを止めていればその分も足す。計測中は出さない)。
+                欄が空でも、前に出した現在フレームを覚えていれば、それで出す */}
             {current !== null && wait !== null && (
               <dl className="grid grid-cols-2 gap-3 rounded-lg border px-3 py-2.5 tabular-nums">
                 <div>
