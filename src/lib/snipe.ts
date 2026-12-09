@@ -142,3 +142,16 @@ export const gosekiOf = ({ melding, charm, kind, position, aims }: Target): Gose
 
 /** 護石の各タイミングを、狙いの一覧にする */
 export const targetsOf = (g: Goseki): Target[] => g.aims.map((a) => ({ ...g, ...a }))
+
+/** お気に入りの並び順: 追加順 (入れた順。新しいものが先頭) / フレーム順 (錬金するフレームの小さい順) */
+export type FavoriteOrder = 'added' | 'frame'
+
+/**
+ * お気に入りの護石を並べ替えた写しを返す (元の配列は変えない。保存している順が追加順)。
+ * フレーム順は、護石ごとにいちばん早いタイミングのフレームで比べ、同じなら追加順のまま
+ */
+export function sortFavorites(favorites: Goseki[], order: FavoriteOrder): Goseki[] {
+  if (order === 'added') return [...favorites]
+  const first = (g: Goseki) => Math.min(...g.aims.map((a) => a.frame))
+  return favorites.toSorted((a, b) => first(a) - first(b))
+}

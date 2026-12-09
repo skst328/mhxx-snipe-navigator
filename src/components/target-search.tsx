@@ -26,13 +26,16 @@ import {
   gosekiKey,
   gosekiOf,
   MELDING_LABEL,
+  sortFavorites,
   targetKey,
   targetsOf,
+  type FavoriteOrder,
   type Goseki,
   type Target,
   type Trial,
 } from '@/lib/snipe'
 import type { Compare, Kind, Melding, SkillInfo } from '@/lib/types'
+import { useStored } from '@/lib/storage'
 import { cn } from '@/lib/utils'
 
 /** 一度に出す数 */
@@ -94,30 +97,57 @@ export function TargetSearch({
     onFavorites((prev) => (prev.some((f) => gosekiKey(f) === key) ? prev : [gosekiOf(t), ...prev]))
   }
   const remove = (g: Goseki) => onFavorites((prev) => prev.filter((f) => gosekiKey(f) !== gosekiKey(g)))
+  /** お気に入りの並び順。開き直しても同じ並び順で出すよう覚えておく (並べ替えるのは表示だけで、保存の順は変えない) */
+  const [order, setOrder] = useStored<FavoriteOrder>('favorites-order', 'added')
 
   return (
     <div className="space-y-4">
-      <div role="tablist" className="inline-flex gap-1 rounded-lg bg-muted p-1">
-        {(
-          [
-            ['search', '条件'],
-            ['favorites', `お気に入り (${favorites.length})`],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={view === value}
-            onClick={() => setView(value)}
-            className={cn(
-              'rounded-md px-3 py-1 text-sm font-medium tabular-nums',
-              view === value ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {label}
-          </button>
-        ))}
+      {/* 条件 / お気に入りの切り替えと、お気に入りの並び順を 1 行に。入りきらない幅では並び順を次の行に回す */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="tablist" className="inline-flex gap-1 rounded-lg bg-muted p-1">
+          {(
+            [
+              ['search', '条件'],
+              ['favorites', `お気に入り (${favorites.length})`],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={view === value}
+              onClick={() => setView(value)}
+              className={cn(
+                'rounded-md px-3 py-1 text-sm font-medium tabular-nums',
+                view === value ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {/* お気に入りを開いていて、1 つ以上あるときだけ。ボタンの言葉で並び順と分かるので、見出しは付けない */}
+        {view === 'favorites' && favorites.length > 0 && (
+          <div className="flex gap-1" role="radiogroup" aria-label="お気に入りの並び順">
+            {(
+              [
+                ['added', '追加順'],
+                ['frame', 'フレーム順'],
+              ] as const
+            ).map(([value, label]) => (
+              <Button
+                key={value}
+                size="sm"
+                variant={order === value ? 'default' : 'outline'}
+                role="radio"
+                aria-checked={order === value}
+                onClick={() => setOrder(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 切り替えても検索の条件と結果が残るように、隠すだけにする */}
@@ -142,7 +172,7 @@ export function TargetSearch({
           // 錬金のやり方ごとに枠を分ける (入っていない錬金の枠は出さない)
           <div className="space-y-4">
             {MELDINGS.map((m) => {
-              const inMelding = favorites.filter((f) => f.melding === m)
+              const inMelding = sortFavorites(favorites, order).filter((f) => f.melding === m)
               if (inMelding.length === 0) return null
               return (
                 <section key={m} className="space-y-1.5">

@@ -7,6 +7,7 @@ import {
   gosekiOf,
   hit,
   mashLanding,
+  sortFavorites,
   melded,
   targetKey,
   targetsOf,
@@ -85,4 +86,30 @@ test('同じ護石のほかのエイムポイントで錬金しても当たり (
   expect(hit(target, early.actual)).toBe(true)
   expect(drift(early)).toBe(-4)
   expect(hit(target, 20001)).toBe(false)
+})
+
+describe('sortFavorites', () => {
+  // 入れた順 (新しいものが先頭): b, a, c。いちばん早いタイミングは a 100, b 300, c 100
+  const at = (position: number, ...frames: number[]): Goseki => ({
+    ...goseki,
+    position,
+    aims: frames.map((frame, i) => ({ frame, index: i + 1 })),
+  })
+  const b = at(2, 300, 304)
+  const a = at(1, 150, 100)
+  const c = at(3, 100)
+  const favorites = [b, a, c]
+
+  test('追加順は保存している順のまま', () => {
+    expect(sortFavorites(favorites, 'added').map((g) => g.position)).toEqual([2, 1, 3])
+  })
+
+  test('フレーム順は、いちばん早いタイミングのフレームの小さい順。同じなら追加順のまま', () => {
+    expect(sortFavorites(favorites, 'frame').map((g) => g.position)).toEqual([1, 3, 2])
+  })
+
+  test('元の配列は変えない', () => {
+    sortFavorites(favorites, 'frame')
+    expect(favorites.map((g) => g.position)).toEqual([2, 1, 3])
+  })
 })
