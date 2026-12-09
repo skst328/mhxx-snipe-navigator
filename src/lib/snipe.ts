@@ -83,6 +83,23 @@ export interface MashRecord extends MashSettings {
 export const mashLanding = (s: MashSettings, count: number, start: number) =>
   start + s.offset + Math.round(count * (s.advance + (FPS * 60) / s.bpm))
 
+/**
+ * 調合開始時のフレーム (craftStart) と調合タイマーから、今のフレームを出す。
+ * タイマーを止めていれば、計測した経過 (elapsed。F、端数込み) を切り捨てて足し、切り捨てた端数 (0 以上 1 未満) も返す
+ * (端数はカウントダウンにセットしたときに待機時間から引く)。タイマーを使っていなければ (elapsed が null で計測中でもない)
+ * 足すのは 0 で、端数も 0。計測中 (measuring) と、調合開始時のフレームがないときは決まらないので null
+ */
+export function currentFrame(
+  craftStart: number | null,
+  elapsed: number | null,
+  measuring: boolean,
+): { frame: number; fraction: number } | null {
+  if (craftStart === null || measuring) return null
+  if (elapsed === null) return { frame: craftStart, fraction: 0 }
+  const measured = Math.floor(elapsed)
+  return { frame: craftStart + measured, fraction: elapsed - measured }
+}
+
 /** 補正や連打などの値 (どのタブで変えても同じ値が変わる) */
 export type Settings = TimingSettings & MashSettings
 

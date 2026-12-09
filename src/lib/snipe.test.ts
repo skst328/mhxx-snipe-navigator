@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import {
+  currentFrame,
   drift,
   gosekiKey,
   gosekiOf,
@@ -38,6 +39,24 @@ describe('mashLanding', () => {
   test('時間で進む分が割り切れないときは、全体を丸める', () => {
     // 3 × (702 + 1800 / 70) = 2183.14...
     expect(mashLanding({ bpm: 70, advance: 702, offset: 0 }, 3, 0)).toBe(2183)
+  })
+})
+
+describe('currentFrame', () => {
+  test('タイマーを使っていなければ、調合開始時のフレームがそのまま今のフレームで、端数は 0', () => {
+    expect(currentFrame(1000, null, false)).toEqual({ frame: 1000, fraction: 0 })
+  })
+
+  test('タイマーを止めていれば、計測した経過を切り捨てて足し、切り捨てた端数を返す', () => {
+    const r = currentFrame(1000, 95.75, false)!
+    expect(r.frame).toBe(1095)
+    expect(r.fraction).toBeCloseTo(0.75)
+  })
+
+  test('計測中と、調合開始時のフレームがないときは決まらない', () => {
+    expect(currentFrame(1000, null, true)).toBeNull()
+    expect(currentFrame(null, null, false)).toBeNull()
+    expect(currentFrame(null, 95.75, false)).toBeNull()
   })
 })
 

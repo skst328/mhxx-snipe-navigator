@@ -13,6 +13,7 @@ import { frameToShortTime, parseFrame, showDrift, showFrame } from '@/lib/frame'
 import { meldOutcomes } from '@/lib/navi'
 import { charmText } from '@/lib/skills'
 import {
+  currentFrame,
   drift,
   gosekiKey,
   hit,
@@ -82,7 +83,7 @@ const freshProgress = (goseki: string): Progress => ({
  * 2. 調合タイマー: 調合を始めると同時に開始し、ホーム画面に戻ると同時に止める (ホーム画面ではゲーム内の時間が
  *    止まる)。調合開始時のフレーム (調合スキャンで分かる) を入れると、
  *    現在フレーム = 調合開始時点のフレーム + タイマーの計測フレーム、待機時間 = 狙い − 現在フレーム を出し、
- *    待機時間をカウントダウンにセットできる
+ *    待機時間をカウントダウンにセットできる。タイマーを使わなければ計測フレームは 0 として計算する
  * 3. カウントダウン: ゲームに戻った瞬間にスタートを押し、待機時間から数える (調合タイマーを使わず、待機時間を自分で
  *    入れてもよい)
  * 4. 答え合わせ: 錬金したら、前後のフレームで鑑定の 1 番目に出る護石から実際のフレームを選んで記録する
@@ -128,10 +129,10 @@ export function SnipePanel({
   useWakeLock(timerStart !== null || zero !== null)
 
   const scan = parseFrame(scanText)
-  // タイマーを止めたら、現在フレームと待機時間が決まる (計測フレームはタイマーの表示と同じく切り捨て。
-  // 切り捨てた端数は、カウントダウンにセットしたときに待機時間から引く)
-  const measured = elapsed !== null ? Math.floor(elapsed) : null
-  const current = measured !== null && scan !== null ? scan + measured : null
+  // 調合開始時のフレームと調合タイマーから、現在フレームと待機時間が決まる (タイマーを使わなければ足すのは 0。
+  // 計測中はまだ決まらない。currentFrame)
+  const present = currentFrame(scan, elapsed, timerStart !== null)
+  const current = present?.frame ?? null
   const wait = current !== null ? target.frame - current : null
 
   const waitSec = parseInteger(waitSecText)
@@ -157,11 +158,11 @@ export function SnipePanel({
     setRunning(null)
   }, [])
 
-  /** 調合タイマーで出した待機時間を、カウントダウンの欄に入れる */
+  /** 調合開始時のフレーム (と調合タイマー) で出した待機時間を、カウントダウンの欄に入れる */
   const reflect = () => {
-    if (wait === null || wait < 0) return
+    if (present === null || wait === null || wait < 0) return
     const w = splitFrames(wait)
-    update({ waitSecText: String(w.seconds), waitFrameText: String(w.frames), fraction: elapsed! - measured! })
+    update({ waitSecText: String(w.seconds), waitFrameText: String(w.frames), fraction: present.fraction })
   }
 
   /** 1 回の挑戦の途中の値を全部消し、開始フレームを 0 に戻す (カウントダウンと連打のメトロノームも止める) */
@@ -180,6 +181,9 @@ export function SnipePanel({
     // 待機時間補正はゲーム側のずれを打ち消すので、0 の瞬間 (画面も音も) をずらす。
     // 音ずれ補正は端末の音の遅れを打ち消すので、音だけをずらす (画面はこちらで測った時刻どおりに描くので、ずらさない)
     const frames = waitSec * FPS + waitFrame - fraction
+    // start はスタートを押したときだけ呼ぶ。描画中に currentFrame を呼んでいるせいで、oxlint がこれを描画中の呼び出しと
+    // 見誤るので、この行だけ止める
+    // oxlint-disable-next-line react/purity
     const zeroAt = performance.now() + (frames + settings.waitCorrection) * FRAME_MS
     const soundAt = zeroAt + settings.soundCorrection * FRAME_MS
     stopBeeps.current()
@@ -265,7 +269,7 @@ export function SnipePanel({
                 onChange={(e) => update({ scanText: e.target.value })}
               />
             </div>
-            {/* タイマーを止めて、スキャンのフレームを入れたら、現在フレームと待機時間を出す */}
+            {/* 調合開始時のフレームを入れたら、現在フレームと待機時間を出す (タイマーを止めていればその分も足す。計測中は出さない) */}
             {current !== null && wait !== null && (
               <dl className="grid grid-cols-2 gap-3 rounded-lg border px-3 py-2.5 tabular-nums">
                 <div>
